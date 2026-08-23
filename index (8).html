@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>THM Snow CRM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Archivo+Narrow:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+:root{
+  --bg:#12181f; --panel:#1a222c; --panel2:#202a36; --line:#2c3846;
+  --ink:#e8edf2; --ink2:#93a3b3; --ink3:#5f7183;
+  --blue:#4d8fd1; --blue-dim:#28405c;
+  --green:#4ea56f; --green-dim:#1f3a2c;
+  --amber:#d1a04d; --red:#c96a5c;
+  --r:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:'Archivo',sans-serif;font-size:15px;line-height:1.45}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+a{color:var(--blue);text-decoration:none}
+.wrap{max-width:960px;margin:0 auto;padding:12px 12px 90px}
+/* header */
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 10px}
+.hdr img{height:44px;width:auto}
+.hdr .sub{font-family:'Archivo Narrow';font-size:11px;color:var(--ink3);letter-spacing:.16em;text-transform:uppercase;text-align:right}
+/* tabs */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.tabs button{padding:11px 4px;font-size:13px;font-weight:700;color:var(--ink2);background:var(--panel);letter-spacing:.03em}
+.tabs button.on{background:var(--blue-dim);color:#fff}
+/* stat strip */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.stat b{display:block;font-size:22px;font-weight:800}
+.stat i{font-style:normal;font-family:'Archivo Narrow';font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.stat.acc b{color:var(--green)} .stat.tgt b{color:var(--blue)} .stat.act b{color:var(--amber)}
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.controls input[type=search]{flex:1 1 200px}
+.segbar{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.segbar button{padding:8px 14px;font-size:13px;font-weight:600;color:var(--ink2);background:var(--panel)}
+.segbar button.on{background:var(--blue-dim);color:var(--ink)}
+select.mini{width:auto}
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+.card.existing{border-color:var(--green-dim);box-shadow:inset 3px 0 0 var(--green)}
+.chead{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;cursor:pointer}
+.tierbox{flex:0 0 34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;background:var(--panel2);border:1px solid var(--line);color:var(--ink2)}
+.tierbox.A{color:#fff;background:var(--blue-dim);border-color:var(--blue)}
+.tierbox.B{color:var(--blue)}
+.tierbox.Br{font-size:10px;letter-spacing:.05em}
+.cmain{flex:1;min-width:0}
+.cname{font-weight:700;font-size:15.5px}
+.ctype{font-size:12.5px;color:var(--ink2);margin-top:1px}
+.badges{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.badge{font-family:'Archivo Narrow';font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--ink2)}
+.badge.med{color:var(--green);border-color:var(--green-dim);background:rgba(78,165,111,.08)}
+.badge.com{color:var(--blue);border-color:var(--blue-dim);background:rgba(77,143,209,.08)}
+.badge.exist{color:#12181f;background:var(--green);border-color:var(--green)}
+.badge.st-Called,.badge.st-Emailed{color:var(--amber);border-color:var(--amber)}
+.badge.st-Meeting,.badge.st-Proposal{color:var(--blue);border-color:var(--blue)}
+.badge.st-Won,.badge.st-Client{color:var(--green);border-color:var(--green)}
+.badge.st-Lost{color:var(--red);border-color:var(--red)}
+.chev{color:var(--ink3);font-size:12px;padding-top:8px;transition:transform .15s}
+.open .chev{transform:rotate(90deg)}
+.cbody{border-top:1px solid var(--line);padding:12px 14px;display:grid;gap:12px}
+.field label{display:block;font-family:'Archivo Narrow';font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px}
+.field p{font-size:13.5px;color:var(--ink2)}
+.rowlinks{display:flex;flex-wrap:wrap;gap:8px}
+.act{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:8px 13px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);color:var(--ink)}
+.act.call{border-color:var(--blue-dim);color:var(--blue)}
+.act:active{transform:scale(.97)}
+/* contacts */
+.contact{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+.contact .who{flex:1 1 180px;min-width:0}
+.contact .who b{font-size:13.5px;display:block}
+.contact .who span{font-size:12px;color:var(--ink2)}
+.contact .who i{font-style:normal;font-size:11.5px;color:var(--ink3);display:block}
+.cbtn{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--panel);border:1px solid var(--line);font-size:15px}
+.cbtn.on{border-color:var(--blue-dim)}
+.cbtn.off{opacity:.25;pointer-events:none}
+/* tracker */
+.tracker{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tracker .full{grid-column:1/-1}
+textarea{min-height:64px;resize:vertical}
+/* map */
+#map{height:62vh;min-height:380px;border-radius:var(--r);border:1px solid var(--line)}
+.maplegend{display:flex;gap:14px;margin:10px 2px;font-size:12.5px;color:var(--ink2);flex-wrap:wrap}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.leaflet-popup-content{font-family:'Archivo',sans-serif;font-size:13px;margin:10px 12px}
+.leaflet-popup-content b{display:block;font-size:13.5px}
+.leaflet-popup-content span{color:var(--ink2);font-size:12px}
+/* log */
+.logform{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:14px}
+.logform .full{grid-column:1/-1}
+.logform button{grid-column:1/-1;padding:11px;border-radius:8px;font-weight:700;background:var(--blue-dim);border:1px solid var(--blue);color:#fff}
+.logrow{display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:8px;align-items:flex-start}
+.logrow .when{flex:0 0 74px;font-family:'Archivo Narrow';font-size:12px;color:var(--ink3);padding-top:2px}
+.logrow .what{flex:1;min-width:0}
+.logrow .what b{font-size:13.5px}
+.logrow .what span{display:block;font-size:12.5px;color:var(--ink2)}
+.logrow .del{color:var(--ink3);font-size:16px;padding:2px 6px}
+.logtype{font-family:'Archivo Narrow';font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;padding:1px 7px;border-radius:20px;border:1px solid var(--line);color:var(--ink2);margin-left:6px}
+/* pitch */
+.pitch{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px;overflow:hidden}
+.pitch h3{padding:13px 14px;font-size:14.5px;font-weight:700;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.pitch h3 span{color:var(--ink3);font-size:12px;transition:transform .15s}
+.pitch.open h3 span{transform:rotate(90deg)}
+.pitch ul{border-top:1px solid var(--line);padding:12px 14px 12px 30px;display:grid;gap:9px}
+.pitch li{font-size:13.5px;color:var(--ink2)}
+.pitch li::marker{color:var(--blue)}
+/* footer bar */
+.fbar{position:fixed;left:0;right:0;bottom:0;background:rgba(18,24,31,.96);border-top:1px solid var(--line);backdrop-filter:blur(6px)}
+.fbar .in{max-width:960px;margin:0 auto;display:flex;gap:8px;padding:10px 12px}
+.fbar button{flex:1;padding:11px;border-radius:8px;font-weight:700;font-size:13.5px;background:var(--panel);border:1px solid var(--line)}
+.fbar button.pri{background:var(--blue-dim);border-color:var(--blue);color:#fff}
+.empty{text-align:center;color:var(--ink3);padding:40px 0;font-size:14px}
+.disc{font-size:11.5px;color:var(--ink3);margin:16px 2px 0;line-height:1.5}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}.tracker,.logform{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// THM Snow CRM seed data — compiled 8/22/2026 from ISOLA medical target list + commercial research (public sources; verify before outreach)
+const SEED = [
+// ================= MEDICAL (EXISTING ACCOUNT BOOK) =================
+{id:"m1",seg:"medical",tier:"A",company:"Brown University Health (Lifespan)",type:"Health system – in-house",props:"RIH, Miriam, Hasbro, Bradley, Newport; 900 Warren Ave E. Prov; ~150 properties / 4.5M SF",addr:"15 LaSalle Square, Providence",phone:"",web:"brownhealth.org",notes:"JLL account team manages off-campus portfolio",contacts:[
+ {n:"Tim Quirk",t:"VP Real Estate & Facility Planning",p:"",e:"",li:""},
+ {n:"David Britland",t:"Director, Facilities Operations & Support Services",p:"",e:"d***@lifespan.org",li:"",x:"Ask Brian/Evergreen for intro (Lifespan is their tenant)"},
+ {n:"Christopher Corsi",t:"Manager, Facilities & Projects",p:"",e:"c***@lifespan.org",li:""},
+ {n:"Robert Jencks",t:"Facilities Manager",p:"",e:"",li:"linkedin.com/in/robert-jencks-8a2172360"},
+ {n:"Daniel Medeiros, CHFM",t:"Facilities Manager (164 Summit Ave)",p:"",e:"",li:"linkedin.com/in/daniel-medeiros-chfm-1b8065178"},
+ {n:"Bart Grimes",t:"Facilities (verify title) — RIH campus",p:"",e:"",li:"linkedin.com/in/bartgrimes"},
+ {n:"Ken Redmore",t:"VP Facility Operations",p:"",e:"k***@brownhealth.org",li:"linkedin.com/in/ken-redmore-63a8b55"}]},
+{id:"m2",seg:"medical",tier:"A",company:"JLL – Brown University Health Account",type:"3rd-party PM / FM",props:"Manages BUH's 150-property portfolio (off-campus MOBs, Coastal sites)",addr:"Boston / Providence",phone:"",web:"jll.com",notes:"Ask BUH facilities for JLL FM lead; also covers commercial accounts — one vendor setup",contacts:[
+ {n:"Bob Coughlin",t:"Managing Director",p:"",e:"",li:""},
+ {n:"Chris McCauley / Anna Lee Ware",t:"SVPs",p:"",e:"",li:""}]},
+{id:"m3",seg:"medical",tier:"A",company:"Evergreen Medical Properties (Bain JV)",type:"Healthcare REIT / owner — EXISTING CLIENT",existing:true,props:"146-148 West River St; 180 & 200 Corliss St; 825 N Main St (Prov); 1351 & 1405 S County Trail (EG); 1 Commerce St & Blackstone Valley Pl (Lincoln)",addr:"Atlanta GA / Denver CO",phone:"678-257-2440",web:"evergreenmedicalproperties.com",notes:"Largest RI MOB owner (~$120M). Ask for intros to other PMs/asset mgrs",contacts:[
+ {n:"Josh Richmond",t:"President",p:"678-257-2440",e:"jfr@evergreenmedicalproperties.com",li:""},
+ {n:"Charles Hornberger",t:"Principal",p:"678-257-2440",e:"",li:""}]},
+{id:"m4",seg:"medical",tier:"A",company:"Benedict Realty Group (BRG)",type:"Healthcare RE owner",props:"12-bldg / 350K SF Providence campus: Ellenfield, Baker St, Allens Ave, Virginia Ave, Chapman St",addr:"711 Stewart Ave Ste 100, Garden City NY",phone:"516-498-9100",web:"brgny.com",notes:"Leasing: Patrick Joyce, CBRE 401-338-4911 — ask who handles on-site PM",contacts:[
+ {n:"Daniel Benedict",t:"Principal",p:"516-498-9100",e:"",li:""},
+ {n:"Patrick Joyce",t:"Leasing (CBRE)",p:"401-338-4911",e:"",li:""}]},
+{id:"m5",seg:"medical",tier:"A",company:"Anchor Health Properties (Carlyle JV)",type:"Healthcare REIT / asset mgr",props:"1454 South County Trail, E. Greenwich — 48K SF MOB leased to Brown Health",addr:"402 Park St, Charlottesville VA",phone:"434-293-8004",web:"anchorhealthproperties.com",notes:"Ask for New England property manager",contacts:[
+ {n:"James Schmid",t:"CIO & Managing Partner",p:"434-293-8004",e:"contact@anchorhealthproperties.com",li:""}]},
+{id:"m6",seg:"medical",tier:"A",company:"Montecito Medical Real Estate",type:"Healthcare RE owner",props:"Ortho RI HQ & surgery ctr, Crossings Office Park Warwick (67K SF); 60K SF MOB E. Greenwich",addr:"Nashville TN (no RI office)",phone:"",web:"montecitomac.com",notes:"Ask for 3rd-party PM assignment on RI assets",contacts:[
+ {n:"Rus Gudnyy",t:"SVP Investments",p:"",e:"",li:""},
+ {n:"Tyler Rhoades",t:"Dir. Business Development",p:"",e:"",li:""}]},
+{id:"m7",seg:"medical",tier:"A",company:"F.H. French Co.",type:"Local PM / developer",props:"~1M SF managed incl. Lifespan tenancies; Blackstone Center Lincoln; Greenwich Medical & Office Park",addr:"6 Blackstone Valley Pl, Lincoln 02865",phone:"401-334-8900",web:"fhfrench.com",notes:"Direct call — local, relationship-driven. Covers medical AND commercial",contacts:[
+ {n:"Jennifer Cookke",t:"President & CEO",p:"401-334-8900",e:"",li:""}]},
+{id:"m8",seg:"medical",tier:"A",company:"Carpionato Group",type:"Developer w/ in-house PM — EXISTING CLIENT",existing:true,props:"Crossings Blvd Warwick; Sockanosset & Chapel View Cranston; Atwood Ave Johnston/Cranston; W Shore Rd Warwick; W Main Rd Middletown",addr:"1414 Atwood Ave, Johnston 02919",phone:"401-273-6800",web:"carpionatogroup.com",notes:"PM office 401-944-9909. Ask for referrals + additional sites",contacts:[
+ {n:"Property Management Office",t:"",p:"401-944-9909",e:"",li:""},
+ {n:"Katherine Amorella",t:"Regional Director of Property Management",p:"401-273-6800",e:"",li:""},
+ {n:"Sean Stone",t:"Regional Manager, Commercial Facilities",p:"401-944-9909",e:"",li:"",x:"Owns paving/drainage/sitework scope"},
+ {n:"Michael Gaulin",t:"Director, Facilities",p:"401-944-9909",e:"",li:""},
+ {n:"Anthony Minuto",t:"Maintenance Superintendent",p:"401-944-9909",e:"",li:""},
+ {n:"Melissa LaBossiere",t:"Regional Manager, Commercial Property",p:"401-944-9909",e:"",li:""},
+ {n:"Karen Amado",t:"Property Manager",p:"401-944-9909",e:"",li:""}]},
+{id:"m9",seg:"medical",tier:"A",company:"Community Healthcare Trust (CHCT RI LLC)",type:"Healthcare REIT",props:"120 Centerville Rd & 45 Gilbane St, Warwick — ~21K SF leased to Ortho RI",addr:"Franklin TN",phone:"",web:"chct.reit",notes:"Ask REIT asset mgmt for local PM",contacts:[]},
+{id:"m10",seg:"medical",tier:"B",company:"Care New England",type:"Health system – in-house",props:"Kent Hospital Warwick; Women & Infants; Butler 345 Blackstone Blvd; Providence Center; VNA Warwick",addr:"Providence / Warwick",phone:"",web:"carenewengland.org",notes:"Call main line, ask for Plant Operations; Butler has in-house grounds dept",contacts:[
+ {n:"Jim Carroll",t:"Sr. Director of Facilities (Butler campus)",p:"",e:"",li:"linkedin.com/in/jim-carroll-838b3221"},
+ {n:"Brian Willis",t:"Director, Facilities Engineering (Kent)",p:"",e:"",li:"",x:"Kent main line, ask for Facilities Engineering"},
+ {n:"Walter Johnson",t:"Manager, Facilities Engineering (Kent)",p:"",e:"",li:"linkedin.com/in/walter-johnson-49075510b"},
+ {n:"David Raymond",t:"Director, Environmental Services",p:"",e:"",li:""},
+ {n:"CJ Brown",t:"Director of Facilities (101 Dudley St)",p:"",e:"",li:""},
+ {n:"Andrew Ellis",t:"Director, Engineering (verify)",p:"",e:"",li:""}]},
+{id:"m11",seg:"medical",tier:"B",company:"CharterCare Health (Centurion, acq. Mar 2026)",type:"Health system – in-house",props:"Roger Williams Medical Center; Our Lady of Fatima; St. Joseph; Cancer Ctr Maude St; Atwood Ave Johnston",addr:"Providence / N. Providence",phone:"",web:"chartercarehealth.org",notes:"New ownership → deferred maintenance spend likely. Timely approach",contacts:[
+ {n:"Kim Velletri",t:"Site Manager (825 Chalkstone Ave)",p:"",e:"",li:""},
+ {n:"Daniel Agabiti",t:"Supervisor, Operations (RWMC + Fatima)",p:"",e:"",li:""}]},
+{id:"m12",seg:"medical",tier:"B",company:"South County Health",type:"Health system (FM outsourced to Compass)",props:"South County Hospital Wakefield + EG, Warwick, Westerly, Narragansett, Newport outpatient sites",addr:"100 Kenyon Ave, Wakefield 02879",phone:"401-782-8000",web:"southcountyhealth.org",notes:"Ask for Compass FM director",contacts:[
+ {n:"Bobby Conway",t:"Project Portfolio Manager",p:"401-782-8000",e:"",li:""}]},
+{id:"m13",seg:"medical",tier:"B",company:"Peregrine Group / Peregrine PM",type:"Local PM / developer",props:"Medical + commercial PM portfolio; Greene Cancer Treatment Center; 321 South Main St Prov",addr:"20 Newman Ave Bldg 3 Ste 1005, Rumford 02916",phone:"401-270-0600",web:"peregrinepm.com",notes:"Direct email. Covers medical AND commercial",contacts:[
+ {n:"Colin Kane",t:"Founding Partner",p:"401-270-0600",e:"bkane@peregrinepm.com",li:""},
+ {n:"Chris Cardarelli",t:"Asset Manager",p:"401-270-0600",e:"",li:""}]},
+{id:"m14",seg:"medical",tier:"B",company:"Dimeo Properties",type:"Local PM",props:"Office bldgs/condos So. New England",addr:"475 Kilvert St Ste 105, Warwick 02886",phone:"401-732-3300",web:"dimeoproperties.com",notes:"Direct call. Covers medical AND commercial",contacts:[
+ {n:"Alan Lussier",t:"Director of Property Management",p:"401-732-3300",e:"dproperties@dimeoproperties.com",li:""}]},
+{id:"m15",seg:"medical",tier:"B",company:"Michael Integlia & Company",type:"Developer / owner",props:"Univ. Orthopedics at Kettle Point E. Prov (88.5K SF); 220 South Main St Prov",addr:"220 South Main St, Providence",phone:"",web:"integlia.com",notes:"Direct",contacts:[
+ {n:"Michael Integlia",t:"Principal",p:"",e:"",li:""}]},
+{id:"m16",seg:"medical",tier:"B",company:"Summit Management",type:"Local PM",props:"Summit RI/MA commercial; knows EG medical campus",addr:"Warwick",phone:"401-273-3900",web:"summit-mgmtri.com",notes:"",contacts:[
+ {n:"Paulette J. Quinn",t:"Director of Property Management",p:"401-273-3900 x115",e:"",li:""}]},
+{id:"m17",seg:"medical",tier:"B",company:"University Orthopedics",type:"Medical group – owner/occupier",props:"Kettle Point E. Prov; 1598 S County Trail EG; 2 Dudley St Prov; Kingston / Warwick",addr:"Kettle Point, East Providence",phone:"",web:"universityorthopedics.com",notes:"Ask for facilities manager",contacts:[
+ {n:"Michelle DeRoche",t:"COO",p:"",e:"",li:""}]},
+{id:"m18",seg:"medical",tier:"B",company:"Ortho Rhode Island (Spire)",type:"Medical group – occupier",props:"300 Crossings Blvd Warwick; Promenade St Prov; Kenyon Ave Wakefield; Westerly; Middletown; Johnston",addr:"Warwick (Crossings Office Park)",phone:"",web:"orthorhodeisland.com",notes:"Call main line",contacts:[
+ {n:"Arthur F.",t:"Director of Facilities",p:"",e:"",li:"linkedin.com/in/arthur-f-210759b5"},
+ {n:"Joe McKenna",t:"Associate Director, Facilities",p:"",e:"",li:""}]},
+{id:"m19",seg:"medical",tier:"B",company:"Paolino Properties (medical assets)",type:"Local owner / PM",props:"Former St. Joseph's Hospital 21 Peace St; other medical tenancies",addr:"100 Westminster St, Providence 02903",phone:"401-274-6611",web:"paolinoproperties.com",notes:"Same org as commercial target — combine pitch",contacts:[]},
+{id:"m20",seg:"medical",tier:"B",company:"Belvoir Properties",type:"Local owner (BRG campus partner)",props:"Partner in Allens Ave / Baker St / Chapman St campus",addr:"17 Virginia Ave, Providence 02905",phone:"",web:"",notes:"On-site office at 17 Virginia Ave — walk-in",contacts:[
+ {n:"James R. Winoker",t:"CEO",p:"",e:"",li:""}]},
+{id:"m21",seg:"medical",tier:"C",company:"Westerly Hospital / Yale New Haven Health",type:"Health system",props:"25 Wells St, Westerly 02891",addr:"Westerly",phone:"",web:"ynhhs.org/vendors",notes:"Register: Infor + SupplierGATEWAY + GHX Vendormate",contacts:[]},
+{id:"m22",seg:"medical",tier:"C",company:"Providence VA Medical Center",type:"Federal",props:"830 Chalkstone Ave, Providence 02908",addr:"830 Chalkstone Ave, Providence",phone:"401-459-4770",web:"va.gov/providence-health-care",notes:"SAM.gov registration; small-biz set-asides",contacts:[]},
+{id:"m23",seg:"medical",tier:"C",company:"Landmark Medical Center (Prime Healthcare)",type:"Health system",props:"115 Cass Ave, Woonsocket 02895",addr:"Woonsocket",phone:"",web:"",notes:"Call main line; Prime procurement centralized (CA)",contacts:[]},
+{id:"m24",seg:"medical",tier:"C",company:"Thundermist Health Center",type:"FQHC",props:"Woonsocket (Clinton St, Cummings Way, Cass Ave); W. Warwick (Providence St, Washington St, Webster Knight); Wakefield; Narragansett; Broad St Prov",addr:"Woonsocket / W. Warwick / Wakefield",phone:"",web:"thundermisthealth.org",notes:"CFO Addy Kane signs vendor contracts",contacts:[
+ {n:"Karen Mazzola",t:"COO",p:"",e:"",li:""},
+ {n:"Heather Frain",t:"Manager, Risk & Safety",p:"",e:"",li:""}]},
+{id:"m25",seg:"medical",tier:"C",company:"Providence Community Health Centers",type:"FQHC",props:"~10 Providence sites: 375 Allens Ave (Admin), Atwood St, Candace St, Cranston St, Warren Way, Broad St, Prairie Ave, Randall Sq",addr:"375 Allens Ave, Providence",phone:"",web:"providencechc.org",notes:"Call main line",contacts:[
+ {n:"Natasha Viveiros",t:"Special Projects Director, Site Operations",p:"",e:"",li:""}]},
+{id:"m26",seg:"medical",tier:"C",company:"Blackstone Valley Community Health Care",type:"FQHC",props:"Pawtucket: East Ave, Park Pl, Main St. Central Falls: Chestnut St, Broad St, Higginson Ave",addr:"Pawtucket / Central Falls",phone:"",web:"bvchc.org",notes:"Direct",contacts:[
+ {n:"Kelsey Okolowitcz",t:"COO",p:"",e:"",li:""},
+ {n:"Brooks Dessaint",t:"Manager, Facilities Operations",p:"",e:"",li:""},
+ {n:"Wayne Silva",t:"Manager, Facilities",p:"",e:"",li:""}]},
+{id:"m27",seg:"medical",tier:"C",company:"Aldersbridge Communities",type:"Senior living / SNF",props:"Linn Health & Winslow Gardens E. Prov; Arbor Hill Prov; St. Germain Woonsocket",addr:"East Providence",phone:"401-654-4012",web:"aldersbridge.org",notes:"Direct call — named facilities contact",contacts:[
+ {n:"Kim C. Waite",t:"Director of Environmental Services",p:"401-654-4012",e:"",li:""}]},
+{id:"m28",seg:"medical",tier:"C",company:"Saint Elizabeth Community",type:"Senior living / SNF",props:"Warwick admin; 1 Saint Elizabeth Way EG; Melrose St Prov; Bristol",addr:"2364 Post Rd Ste 100, Warwick 02886",phone:"877-732-3264",web:"stelizabethcommunity.org",notes:"Direct",contacts:[
+ {n:"Kenneth A. Cote",t:"Administrator",p:"877-732-3264",e:"info@stelizabethcommunity.org",li:""}]},
+{id:"m29",seg:"medical",tier:"C",company:"DaVita Kidney Care (RI)",type:"Dialysis operator",props:"RI dialysis clinics",addr:"National",phone:"866-432-8482",web:"davita.com",notes:"Coupa supplier portal registration",contacts:[]},
+{id:"m30",seg:"medical",tier:"C",company:"Fresenius Kidney Care (RI)",type:"Dialysis operator",props:"RI dialysis clinics",addr:"National",phone:"",web:"freseniusmedicalcare.com",notes:"SAP Ariba supplier portal",contacts:[]},
+{id:"m31",seg:"medical",tier:"C",company:"Brookdale Senior Living (RI)",type:"Senior living",props:"RI communities",addr:"Brentwood TN",phone:"",web:"brookdale.com",notes:"Oracle supplier portal",contacts:[]},
+{id:"m32",seg:"medical",tier:"C",company:"Benchmark Senior Living (RI)",type:"Senior living",props:"RI communities",addr:"Waltham MA",phone:"",web:"benchmarkseniorliving.com",notes:"Local maintenance directors source snow/concrete",contacts:[]},
+{id:"m33",seg:"medical",tier:"C",company:"Atria Senior Living (RI)",type:"Senior living",props:"RI communities",addr:"National",phone:"",web:"atriavendors.com",notes:"Atria vendor intake form",contacts:[]},
+{id:"m34",seg:"medical",tier:"C",company:"CVS Health / MinuteClinic",type:"Retail clinic",props:"RI stores; HQ 1 CVS Dr, Woonsocket",addr:"Woonsocket",phone:"",web:"cvshealth.com",notes:"SupplierOne registration; exterior usually via national FM",contacts:[]},
+{id:"m35",seg:"medical",tier:"Broker",company:"Cushman & Wakefield / Hayes & Sherry",type:"Brokerage (intel source)",props:"Brokers most RI MOB + commercial trades",addr:"146 Westminster St, Providence 02903",phone:"401-273-1980",web:"hayessherry.com",notes:"Referral source — ask who manages buildings they sell",contacts:[
+ {n:"Matt Fair",t:"Partner",p:"401-273-1980",e:"",li:""}]},
+{id:"m36",seg:"medical",tier:"Broker",company:"Paramount Properties Group",type:"Brokerage – medical specialty",props:"Medical/office leasing RI & SE MA",addr:"95 Sockanosett Cross Rd Ste 203, Cranston",phone:"401-273-6100",web:"ppgrealestate.com",notes:"Referral source",contacts:[]},
+
+// ================= COMMERCIAL (TARGET PIPELINE) =================
+{id:"c1",seg:"commercial",tier:"A",company:"Paolino Properties",type:"Local owner / PM — largest family-owned CRE in RI",props:"40+ properties, ~3M SF: downtown office (100 Westminster, 10 Weybosset/Amica Bldg), retail, 1,000+ parking spaces",addr:"100 Westminster St Ste 700, Providence 02903",phone:"401-274-6611",web:"paolinoproperties.com",email:"info@paolinoproperties.com",notes:"Parking lots + sidewalks downtown = premium per-storm scope. Ask for Director of Property Management (staff of ~35)",contacts:[
+ {n:"Joseph R. Paolino, Jr.",t:"Managing Partner",p:"401-274-6611",e:"info@paolinoproperties.com",li:""}]},
+{id:"c2",seg:"commercial",tier:"A",company:"Picerne Real Estate Group / Picerne Commercial",type:"Local owner / PM — vertically integrated",props:"25+ retail, office & industrial: shopping centers, strip centers, office bldgs, industrial parks (Warwick/Cranston corridor)",addr:"75 Lambert Lind Hwy Ste 300, Warwick 02886",phone:"401-732-3700",web:"picernecommercial.com",notes:"Retail plazas = big lots, zero-tolerance. Ask for commercial PM",contacts:[
+ {n:"Michael Grilo",t:"Director of Commercial Real Estate",p:"401-732-3700",e:"",li:""},
+ {n:"Michael St Cyr",t:"Property Manager",p:"401-732-3700",e:"",li:"",x:"Day-to-day PM — likely signs snow contracts"}]},
+{id:"c3",seg:"commercial",tier:"A",company:"Capstone Properties",type:"Regional PM / brokerage",props:"~2M SF / 100+ properties managed RI-MA-CT: office, retail, industrial, large multifamily; Garden City-area Cranston",addr:"180 Westminster St Ste 202, Providence 02903",phone:"401-454-4660",web:"capstone-properties.com",email:"info@capstone-properties.com",notes:"3rd-party PM = many owners through one contract. Ask who runs winter-services vendor bids",contacts:[
+ {n:"Chris Greenman / Paul Griesinger",t:"Founders / Principals",p:"401-454-4660",e:"info@capstone-properties.com",li:""},
+ {n:"Neil Amper, SIOR",t:"Vice President",p:"401-454-4660",e:"",li:"",x:"Publishes The Capstone Report — knows every RI landlord"}]},
+{id:"c4",seg:"commercial",tier:"A",company:"Marshall Properties",type:"Local owner / developer",props:"Retail, Class A office, hotels, storage RI & SE MA: Narragansett Park 64K SF (Cox/Cintas); 950 Warren Ave & 375 Wampanoag Trail E. Prov",addr:"700 Narragansett Park Dr, Pawtucket 02861",phone:"401-725-9370",web:"marshallpropertiesinc.com",notes:"Family-owned, HQ on-site in Pawtucket — direct call/walk-in. Alt line 401-725-4541",contacts:[
+ {n:"John Marshall III",t:"President",p:"401-725-9370",e:"",li:""},
+ {n:"Lianne Marshall",t:"Manager",p:"401-725-9370",e:"",li:""}]},
+{id:"c5",seg:"commercial",tier:"A",company:"FoxRock Properties",type:"Regional owner (Quincy MA)",props:"4M+ SF: 500 Narragansett Park Dr Pawtucket (149K SF); 55 Dupont Dr Providence; 1 Albion Rd Lincoln (flex/office)",addr:"Quincy MA (no RI office)",phone:"",web:"foxrockproperties.com",notes:"Out-of-state owner = needs local snow vendor. Ask for RI portfolio/asset manager",contacts:[]},
+{id:"c6",seg:"commercial",tier:"A",company:"Brady Sullivan Properties",type:"Regional owner / PM (Manchester NH)",props:"3M+ SF mills/office: US Rubber Lofts & Huntington Exchange Providence; American Wire Pawtucket; Pocasset Mill Johnston; Cranston Print Works; Anthony & Harris Mills Coventry; Tourister Mill Warren",addr:"670 N. Commercial St, Manchester NH 03101",phone:"603-622-6223",web:"bradysullivan.com",notes:"Big mill campuses/lots; NH HQ sources local vendors — ask for RI regional property manager",contacts:[
+ {n:"Shane Brady / Arthur Sullivan",t:"Principals",p:"603-622-6223",e:"",li:""}]},
+{id:"c7",seg:"commercial",tier:"A",company:"F.H. French Co. (commercial)",type:"Local PM / developer",props:"~1M SF managed; Blackstone Center Lincoln; office & commercial",addr:"6 Blackstone Valley Pl, Lincoln 02865",phone:"401-334-8900",web:"fhfrench.com",notes:"Same contact as medical account — combine pitch",contacts:[
+ {n:"Jennifer Cookke",t:"President & CEO",p:"401-334-8900",e:"",li:""}]},
+{id:"c8",seg:"commercial",tier:"B",company:"Churchill & Banks",type:"Local developer / owner / PM",props:"Office, industrial, retail & residential New England; East Point waterfront E. Prov; Strive Lofts Atwells Ave",addr:"10 Greene St / 167 Point St, Providence 02903",phone:"",web:"churchillandbanks.com",notes:"Web form + call; ask for property management division",contacts:[
+ {n:"Bill Herendeen",t:"Manager (Strive Lofts, verify)",p:"",e:"",li:""}]},
+{id:"c9",seg:"commercial",tier:"B",company:"Ferland Corporation",type:"Local owner / PM",props:"2,600+ apartment units + commercial across RI — one of the state's largest landlords",addr:"558 Smithfield Ave, Pawtucket 02860",phone:"401-728-4000",web:"ferlandcorp.com",notes:"Apartment complexes buy seasonal snow contracts — high-volume target. PM division x255",contacts:[
+ {n:"William Thronley",t:"President",p:"401-728-4000",e:"",li:""},
+ {n:"Frank Bragantin",t:"Vice President",p:"401-728-4000 x255",e:"",li:""},
+ {n:"Michael Acheampong",t:"Manager",p:"401-728-4000",e:"",li:""}]},
+{id:"c10",seg:"commercial",tier:"B",company:"Bliss Properties",type:"Local owner / PM (since 1923)",props:"Commercial development & PM, downtown Providence holdings (sold Amica Bldg 2024 — still holds other assets)",addr:"Providence",phone:"",web:"blissproperties.com",notes:"Long-time downtown owner; call for current managed list",contacts:[]},
+{id:"c11",seg:"commercial",tier:"B",company:"Cornish Associates",type:"Local developer / PM",props:"Downtown Providence Westminster St mixed-use portfolio (retail + lofts)",addr:"46 Aborn St, Providence 02903",phone:"401-421-0254",web:"cornishassociates.com",notes:"Sidewalk-heavy downtown scope — shovel/treat contracts",contacts:[]},
+{id:"c12",seg:"commercial",tier:"B",company:"Gilbane Development Company",type:"Developer / PM arm of Gilbane Inc.",props:"PM arm of Gilbane; Providence HQ; student housing & mixed-use RI",addr:"Providence",phone:"",web:"gilbaneco.com",notes:"Ask for regional property management / facilities services",contacts:[]},
+{id:"c13",seg:"commercial",tier:"B",company:"Michael Integlia & Company (commercial)",type:"Developer / owner",props:"Office & flex portfolio Providence metro; 220 South Main St",addr:"220 South Main St, Providence",phone:"",web:"integlia.com",notes:"Same contact as medical account — combine pitch",contacts:[
+ {n:"Michael Integlia",t:"Principal",p:"",e:"",li:""}]},
+{id:"c14",seg:"commercial",tier:"B",company:"Armory Management Company",type:"Local PM",props:"Providence West Side commercial/residential portfolio",addr:"334 Broadway, Providence 02909",phone:"401-272-2720",web:"",notes:"Direct call",contacts:[]},
+{id:"c15",seg:"commercial",tier:"B",company:"Fleetwood Management",type:"Local PM",props:"Warwick-based management portfolio (airport area)",addr:"196 Airport Rd, Warwick 02889",phone:"401-736-5470",web:"",notes:"Direct call",contacts:[]},
+{id:"c16",seg:"commercial",tier:"B",company:"William J. Canning Management Co.",type:"Local PM",props:"Cranston-based management portfolio",addr:"402 Pontiac Ave, Cranston 02910",phone:"401-461-2990",web:"",notes:"Direct call — Cranston coverage",contacts:[]},
+{id:"c17",seg:"commercial",tier:"B",company:"Stonelink Property Management",type:"Local PM (1,700+ units)",props:"Multifamily + commercial across RI & SE MA — one of the largest local PMs",addr:"Providence / statewide",phone:"",web:"stonelinkpm.com",notes:"Vertically integrated (own landscaping) — may still sub snow; verify",contacts:[]},
+{id:"c18",seg:"commercial",tier:"B",company:"Moran Properties",type:"Local owner / PM (est. 1998)",props:"Commercial PM & development, RI",addr:"Rhode Island",phone:"",web:"",notes:"Small shop — verify portfolio before outreach",contacts:[]},
+{id:"c19",seg:"commercial",tier:"B",company:"Wilco Development",type:"Local owner / PM",props:"Commercial development & PM, Warwick",addr:"Warwick",phone:"",web:"",notes:"Direct call — Warwick coverage",contacts:[]},
+{id:"c20",seg:"commercial",tier:"C",company:"CBRE — Providence",type:"National brokerage / PM",props:"Class A office incl. One Financial Plaza; suburban parks (50 Jordan St E. Prov / Westminster Business Park)",addr:"One Financial Center Plaza, Providence 02903",phone:"",web:"cbre.com/offices/corporate/providence",notes:"Ask for RI property management lead & vendor onboarding",contacts:[]},
+{id:"c21",seg:"commercial",tier:"C",company:"Colliers — Providence",type:"National brokerage / project mgmt",props:"Downtown Providence office; routes PM/FM referrals",addr:"Downtown Providence",phone:"",web:"colliers.com/en-us/cities/providence",notes:"Referral + vendor list registration",contacts:[]},
+{id:"c22",seg:"commercial",tier:"C",company:"Centennial Real Estate Management",type:"National mall operator",props:"Providence Place mall (1.4M SF + parking garages) for Brookfield",addr:"One Providence Place, Providence 02903",phone:"",web:"providenceplace.com",notes:"Garage decks + sidewalks; ask mall operations director",contacts:[]},
+{id:"c23",seg:"commercial",tier:"C",company:"High Rock Development",type:"Owner — Superman Building",props:"111 Westminster St (vacant) — sidewalks/lots still need clearing",addr:"111 Westminster St, Providence 02903",phone:"",web:"",notes:"Low priority — verify current service needs",contacts:[]},
+{id:"c24",seg:"commercial",tier:"Broker",company:"MG Commercial Real Estate",type:"Brokerage (est. 1998)",props:"Providence commercial leasing across Providence/Warwick/Cranston",addr:"Providence",phone:"",web:"mgcommercial.com",notes:"Referral source — ask which owners self-manage vs use PMs",contacts:[]},
+{id:"c25",seg:"commercial",tier:"Broker",company:"Sweeney Real Estate & Appraisal",type:"Brokerage (intel source)",props:"Providence commercial sales/leasing",addr:"Providence",phone:"",web:"sweeneyrealestate.com",notes:"Referral source",contacts:[]}
+];
+
+</script>
+<script>
+// Account property locations (approx coordinates — visual overview, not navigation)
+const MAP_PTS = [
+ // Brown University Health / Lifespan
+ {n:"Rhode Island Hospital / Hasbro",a:"593 Eddy St, Providence",co:"Brown University Health",lat:41.8093,lng:-71.4107},
+ {n:"Medical Office Center",a:"2 Dudley St, Providence",co:"Brown University Health",lat:41.8078,lng:-71.4128},
+ {n:"APC Building",a:"110 Lockwood St, Providence",co:"Brown University Health",lat:41.8110,lng:-71.4118},
+ {n:"Miriam Hospital",a:"164 Summit Ave, Providence",co:"Brown University Health",lat:41.8437,lng:-71.4030},
+ {n:"Bradley Hospital",a:"1011 Veterans Memorial Pkwy, Riverside",co:"Brown University Health",lat:41.7734,lng:-71.3524},
+ {n:"Coastal MOB",a:"900 Warren Ave, East Providence",co:"Brown University Health",lat:41.8055,lng:-71.3524},
+ {n:"BUH Corporate",a:"15 LaSalle Square, Providence",co:"Brown University Health",lat:41.8235,lng:-71.4180},
+ // Evergreen (existing client)
+ {n:"West River St MOBs",a:"146-148 West River St, Providence",co:"Evergreen Medical Properties",cl:1,lat:41.8410,lng:-71.4085},
+ {n:"Corliss St MOBs",a:"180 & 200 Corliss St, Providence",co:"Evergreen Medical Properties",cl:1,lat:41.8461,lng:-71.4062},
+ {n:"825 North Main St",a:"825 N Main St, Providence",co:"Evergreen Medical Properties",cl:1,lat:41.8420,lng:-71.4003},
+ {n:"South County Trail MOBs",a:"1351 & 1405 S County Trail, East Greenwich",co:"Evergreen Medical Properties",cl:1,lat:41.6270,lng:-71.4890},
+ {n:"Lincoln MOBs",a:"1 Commerce St & Blackstone Valley Pl, Lincoln",co:"Evergreen Medical Properties",cl:1,lat:41.9180,lng:-71.4420},
+ // Carpionato (existing client)
+ {n:"Crossings Office Park",a:"100-300 Crossings Blvd, Warwick",co:"Carpionato Group",cl:1,lat:41.6885,lng:-71.4770},
+ {n:"Sockanosset / Chapel View",a:"100 & 40 Sockanosset Cross Rd, Cranston",co:"Carpionato Group",cl:1,lat:41.7550,lng:-71.4630},
+ {n:"Hartford Ave",a:"1678 Hartford Ave, Johnston",co:"Carpionato Group",cl:1,lat:41.8270,lng:-71.5170},
+ {n:"Atwood Ave",a:"275 & 148 Atwood Ave, Cranston",co:"Carpionato Group",cl:1,lat:41.8010,lng:-71.5000},
+ {n:"West Shore Rd",a:"2574 West Shore Rd, Warwick",co:"Carpionato Group",cl:1,lat:41.6800,lng:-71.3900},
+ {n:"West Main Rd",a:"1400 West Main Rd, Middletown",co:"Carpionato Group",cl:1,lat:41.5300,lng:-71.2830},
+ // Care New England
+ {n:"Kent Hospital",a:"455 Toll Gate Rd, Warwick",co:"Care New England",lat:41.7100,lng:-71.4560},
+ {n:"Women & Infants",a:"101 Dudley St, Providence",co:"Care New England",lat:41.8075,lng:-71.4135},
+ {n:"Butler Hospital",a:"345 Blackstone Blvd, Providence",co:"Care New England",lat:41.8480,lng:-71.3800},
+ {n:"Providence Center",a:"528 North Main St, Providence",co:"Care New England",lat:41.8360,lng:-71.4040},
+ // CharterCare
+ {n:"Roger Williams Medical Center",a:"825 Chalkstone Ave, Providence",co:"CharterCare Health",lat:41.8330,lng:-71.4370},
+ {n:"Our Lady of Fatima",a:"200 High Service Ave, North Providence",co:"CharterCare Health",lat:41.8520,lng:-71.4560},
+ {n:"St. Joseph",a:"21 Peace St, Providence",co:"CharterCare Health",lat:41.8090,lng:-71.4200},
+ // BRG campus
+ {n:"BRG Medical Campus",a:"Baker St / Allens Ave / Chapman St, Providence",co:"Benedict Realty Group",lat:41.7900,lng:-71.4080},
+ // Anchor / Montecito / Ortho
+ {n:"Anchor MOB",a:"1454 S County Trail, East Greenwich",co:"Anchor Health Properties",lat:41.6250,lng:-71.4900},
+ {n:"Ortho RI Campus",a:"300 Crossings Blvd, Warwick",co:"Montecito / Ortho RI",lat:41.6890,lng:-71.4760},
+ {n:"University Orthopedics — Kettle Point",a:"1 Kettle Point Ave, East Providence",co:"Michael Integlia / Univ. Orthopedics",lat:41.8010,lng:-71.3780},
+ // South County Health
+ {n:"South County Hospital",a:"100 Kenyon Ave, Wakefield",co:"South County Health",lat:41.4430,lng:-71.5010},
+ // F.H. French
+ {n:"Blackstone Center",a:"6 Blackstone Valley Pl, Lincoln",co:"F.H. French Co.",lat:41.9180,lng:-71.4430},
+ // Community health
+ {n:"Thundermist Woonsocket",a:"450 Clinton St, Woonsocket",co:"Thundermist Health",lat:42.0000,lng:-71.5140},
+ {n:"Thundermist West Warwick",a:"186 Providence St, West Warwick",co:"Thundermist Health",lat:41.7000,lng:-71.5160},
+ {n:"PCHC Admin",a:"375 Allens Ave, Providence",co:"Providence Community Health Centers",lat:41.7990,lng:-71.4000},
+ {n:"BVCHC Pawtucket",a:"39 East Ave, Pawtucket",co:"Blackstone Valley CHC",lat:41.8780,lng:-71.3830},
+ {n:"Landmark Medical Center",a:"115 Cass Ave, Woonsocket",co:"Landmark (Prime)",lat:42.0010,lng:-71.5080},
+ {n:"Providence VA",a:"830 Chalkstone Ave, Providence",co:"VA Medical Center",lat:41.8340,lng:-71.4390},
+ {n:"Westerly Hospital",a:"25 Wells St, Westerly",co:"Yale New Haven Health",lat:41.3770,lng:-71.8180},
+ {n:"Aldersbridge — Linn Health",a:"30 Alexander Ave, East Providence",co:"Aldersbridge Communities",lat:41.8140,lng:-71.3620},
+ {n:"Saint Elizabeth EG",a:"1 Saint Elizabeth Way, East Greenwich",co:"Saint Elizabeth Community",lat:41.6400,lng:-71.5060}
+];
+
+const PITCH = [
+ {h:"The 30-second opener",items:[
+  "\"This is Mike from THM Corp — we run snow and ice for medical properties across Rhode Island, including Evergreen Medical's full RI portfolio and the Carpionato commercial campuses. I'm calling because you manage [property], and we've got trucks and salt staged within minutes of it every storm.\"",
+  "Lead with the medical book. Zero-tolerance hospital work is the hardest snow contract there is — if you can keep an ER entrance black, a strip mall is easy. Every commercial PM knows this.",
+  "Name the nearest property you already service. \"We're already plowing 825 North Main — your building on Corliss St is on the same route.\" Route density = faster response + better price. That's the whole pitch."]},
+ {h:"What THM sells (say it this way)",items:[
+  "Per-event or seasonal contracts — their choice. Seasonal = budget certainty for the PM, per-event = pay for what falls. Offer both, let them pick.",
+  "Documented service: every visit logged with property, time-in/time-out, and materials (bulk / bagged / treated salt) — export-ready for their liability files. Slip-and-fall paper trail is worth real money to a PM.",
+  "Zero-tolerance options for medical, retail, and 24/7 sites; standard triggers (1\"–2\") for office and industrial.",
+  "One vendor across their whole RI portfolio — one contract, one COI, one invoice."]},
+ {h:"Who signs the contract",items:[
+  "Health systems: Director of Facilities / Plant Ops signs or specs the vendor. Get past the main line by asking for \"Plant Operations\" or \"Facilities Engineering\" — not \"the manager.\"",
+  "Local owners (Paolino, Picerne, Marshall, Ferland): the PM office or a named Property Manager decides. These are relationship buys — a visit beats an email.",
+  "Out-of-state owners (FoxRock, Montecito, Anchor, Brady Sullivan): they NEED a local vendor. Ask for the RI asset manager or the third-party PM assignment.",
+  "National FMs / REITs (CBRE, JLL, CVS, DaVita): register in the vendor portal first (SAM.gov for the VA), then chase the local FM lead. Slow but sticky once you're in."]},
+ {h:"Objections & answers",items:[
+  "\"We have a guy.\" — \"Most of our accounts did too. Keep him — put us on as backup this season at per-event rates. First storm he no-shows, you've got our number.\"",
+  "\"Send something over.\" — Send the one-pager same day, then calendar a callback for 48 hours. \"Send something\" without a follow-up date is a dead lead.",
+  "\"It's not budget season.\" — Snow budgets lock Sept–Oct. Before then: \"I'm not asking you to sign today — I'm asking to be in the bid stack when you price the season.\" After Nov: pitch per-event backup.",
+  "\"You're too small.\" — Fleet count, salt capacity (bulk + treated), COI limits, and the medical reference list. Hospitals vetted us; that's the answer."]},
+ {h:"Cadence (work the board)",items:[
+  "Tier A: call → voicemail + email same day → LinkedIn touch → callback day 3 → site visit week 2. Don't stop until a human says no.",
+  "Tier B: call + email, callback in a week. Local owners answer their phones — mornings before 9 work best.",
+  "Tier C: portal registration first, then quarterly check-ins. Low effort, long game.",
+  "Brokers (Hayes & Sherry, MG, Paramount): coffee, not a pitch. Ask \"who manages the buildings you're selling?\" One broker intro can be worth five cold calls.",
+  "Log every touch in this CRM the moment it happens — next storm season, the notes are the pitch."]},
+ {h:"Timing the season",items:[
+  "Aug–Sep: first-contact blitz on Tier A/B. PMs are pricing winter NOW.",
+  "Oct: proposals out, follow-ups weekly. Push for signatures before first frost.",
+  "Nov: convert stragglers to per-event/backup agreements.",
+  "In-season: every storm is a sales event — after a big one, call every \"Lost\" and \"No answer\": \"How'd your lot look this morning?\"",
+  "Spring: renewal calls to every account + ask each for one referral."]}
+];
+
+</script>
+<script>const LOGO_B64 = "iVBORw0KGgoAAAANSUhEUgAAAUsAAACYCAYAAABtasurAAAd9ElEQVR4nO2d+1MbV5qG3+6WhK4gczEmQIKN7TF2OVkqqU2lZmqys5udmsnun+skNVlPZXcqW65MjS1jxTAQa2RbNEJCAgkhIalbffYH6vRKIEF363TrwvdUUTZCarVafd7zne92AIIgCIIgCIIgCIIgCIIgCIIgCIIgCIIgCIIgCIIgCIIgCIIgCIIgCIIgCIIgCGLYkQZ9AqNCNltk+/v7KBaLmJ+fx/T0NBYX5+j6EcQ1gQb7FezsvGXZbBaVSgWKooAxZv74/X588MEHJJwEcQ2gAd4FVT1g+Xwe+/v7YIxBlmVIkgTDMLCysgLGGHK5HE5OTiBJZ5cwGAySxUkQYwwN6jZ2dt4yVVVRrVahKApkWe74e6vVwtraGm7fXpTaX5PP51Eul8EYAwCyOAliDLn2A1lVD1g2m0U+nwcAKIrS87ndxLKdVCrDCoUCCoUCDMMAAIRCIbI4CWIM8A36BAYNF8rLRNIqq6vLphhmMjlWKBRQLBbx7t07pFIpqOoBI8EkiNHk2ouloiim31Eky8vz5kETiddsd3dX+HsQBOEd8tVPIQiCIEgsCYIgLEBiSRAEYQESS4IgCAuQWBIEQViAxJIgCMICJJYEQRAWILEkCIKwAIklQRCEBa5VBU8qlWH5fB6yLCMcDiMajSKfz7tSwUMQxHhxLcRyY2OLZbNZbG9vm63WeIegbt2FCIIgzjO2YplKZdje3h7K5TL29vYgyzJkWcbU1BRu3boFTdPQaDRQKBTQbDZdPZf19UdkuhLEiDNWYtnetHd7exuyLMPv93c8x+/3d7RYSyRes/39fbIuCYK4lLEQS771QyKRoGU1QRCuMPJimU6r7Oeff4bf779gRRIEQYhiLEwwt3pSEgRBcMZCLAmCINyGxJIgCMICJJYEQRAWILEkCIKwAIklQRCEBUgsCYIgLEBiSRAEYYGRT0onnJPNFlm9XoemaVAUBaury5SsShA9ILEcYzKZHGs2m2g0GqjVaqjX66jX62g0GgCAFy9eQNM0rK6u4vHjX5FQEsQlkFiOONlskdVqNVMQq9UquLWYTCYBAJIkmRVOkiTB5/OZLeo+/vhjLC/Pk1ASxBWMjFimUhmWzWZxdHQESZIQiUQQDodRLBavTeOMdFplp6enqFQqqFQqqNfrePHihSmG7YJ4WZ28ruuYnp7GF198SiJJEBYZerHc2Nhi7S3XfD4fWq0WqtUqqtUqZFmGoiiDPk2hcGvx5OQElUoF1WoVuq5ja2urQxidNA7RNA137tzBw4d3SSgJwgZDKZbdGvcqigLDMLC0tGT611T1gB0eHmJ3d3ekrctUKsNqtRrK5TLK5fIFa5EvnfvBMAzIsoz19XUsLs6RUBKETYZGLLPZItvf37+0ce95FhfnpHRaZdz/Ngqo6gE7Pj7G8fExSqUSdF03t7sQIYrdoGU3QfTPwMVSVQ/Ymzdv8Pz587Fs3JvJ5FipVDKtxpcvX0KWZVfFsR1d13Hv3j3cv79CQkkQfTBwseS+x3Fp3NsujsfHx0gmk54JYzuGYcDv9+Pjjz/GwsIMCSVB9MnAxRLAyDfu3dl5y4rFIo6OjvDq1SvTchxU4EnTNNy6dQufffbxaF9YghgihkIsR41MJscKhQKKxSIajQZSqdRAxZHDGIOu61hbW6NqHIIQDImlDRRFwdbWFoAza5inMg0DfNn9hz/8K4kkQbjAcIz0EWLQ1mM3aNlNEO5DYjnCMMZgGAYePXrUsRc6QRDiIbHEaAaYWq0WIpEIvvzyi9E7eYIYQa6tWO7svGW5XA77+/tDn9vJk+75v61WC4uLi1hff0RCSRAeca3EUpIklEolfPvtU8Yj2MMglIwx8wf4/9JERVGgKAqCwSCCwSD8fj/8fj9isRh1CiIIj7lWYgmcWWWDCNK0W4fc1yhJEqLRKILBIMLhMCYmJhAKhUgICWIIuXZi6QXtlqJhGPD5fAiFQpicnEQkEoHf76eADEGMGCSWAmgXRsYY4vE4YrEYotEoJYcTxJhAYukALo6tVgt+vx+zs7Om1UjtzwhiPBlpscxmi+z9+/euB2naLUdZljE9PY0bN25QJx+CuEaMnFjy4MxPPyXY8+fP4fP5XMmT5OJoGAZisRimp6cxPT1ty3JU1QNWLpdHMo+zXxhjjqP2m5tvmMhrpiiKJxPb1lZKaGNVxpjwjvairy1nbW11aG5yNz6joiijJZayLGNvbw/ffvuUHR0dCW/r1i6Q8XgcN2/e7GuQlUolaJom8hRHBqcDnTcpEXWzcx+yF9TrdaETYzgcFnYsQPy15QxT8+2NjS3WbDaFHpMxhtnZ2dESS8Cd1B/DMNBqtYQIZDvNZnMo8jgHgdOJrFKpdGy+1i+MMU8yD1KpDOPnLgK+ohHJycmJ0GvbTiaTY4NOedvY2GKA+Io8xhiWl+elkRNLUfAATTgcxvz8vPDlTjqtsnK5LPKQIwNjDJOTk45e22g0hE0wjDFMTEwIOdZViBRK4GwVJbppc71ed23yPj09deW4VuFCKZr2e+jaiSVfZs/Pz2NhYcG16DWfxa8jfCa2+zo3JpipqSmhx+sG3z9KpDUs2qp0c/KWJAm1Ws2VY1shmdxmrVbLtdgF/y6uhVhyK3JiYgK3b9/2xNmv6/q1XIIzxhAMBh29VvQEwxjzJJWrVCoJP2/R+bluT96D8lu6KZTA2UTAJ/6xFkveOTwWi+HDDz/0rGqG+6+uI/0swUVOMP2ch11EL2/d2uHTzclbkiSk0yrzsjLNbaFkjHUE2cZSLLlITk1NYWVlxfNa6+u8BJckyZE1J3qCOX+ju0Umk2PFYlHY8dyI3nsxeXu9FHdbKIGL7pCBi2Wj0RB6PF3XEY1GcefOnYE0pOD+K1mWwRiDJEl9/Qu412/zqvd1glOBEh0g8fl8nuxqKVqEnPp7L8OryVt0yk4vvBBK4GKQbaBimUi8Zu/fvxey7Gi1WggEArh///5Am1TU63XhEVhuKYuEt4ATidPAhBsBkmg0KuRYVyE6eu/U39uL9snbbSRJgqoeMDf9xF4JZbd7eWBi+T//84xls9m+hZIHb27fvi08/ccJbgg1X+qJTtQedF4cx40AiRcTpugIsxt+VtEW+1XU63XXju2VUALdg2wDEcs//ekHdnp62rdlw/2Sv/nNPw/FoHcLN8RkWIQSEBsgccM664Xo5a1Tf+9lVKtVz7Iy3PRbeimUABAIBC485qlYZrNFtrGxYfrGnMKtyQcPHrjWAi2bLbJSqYRSqdRxsxmG0bEk1nUdrVar47X89/Pdz/lyOhQK2UphEh0l9kpMrOBGgMSrJbjo78WN8kaR19YKot1FgPdC2cvC90wss9kiSyQSfVuThmEgGAzid7/7tfArl06rrFQqIZ/P48WLF5Bl+cov6LK/89IyLpQzMzP48MMPbVkPbkSJvUqpscLx8bFw68wLq9mN70V0Ivog0tckSRJa+ui1UAK9V16eieWrV6/6Fko39sdOpTKsUCigWCxia2vL3JdHRNCJ15z3c86il3qyLA9Vz02R9fNepQsB7nwvoqP3/QafnK4AT05OHL9nO3aFst8VKz9Gr5WXJ2L5ww//yxqNRl8fRNM03L9/X0j1TSqVYfl8HsViEdvb28Ijw61WC7IsY2lpCY8f/8rx+YqOZHopJlZwI0DiRXWWG9+L6LLMfq+tYRi4desWcrmcrXErSZKQdEAnQhkOh6EoSl9BrctWXq6L5U8/Jdjh4WFfN5amaXj06FFfEc5MJsdyuRzy+bwpkCJbvLlRUlmr1YQHdkQv9fpBtHXmRuVLN0RHmN2I3vd7bSVJwsLCjPTy5abtpNt+Sx+dCOXExATu31+REonXrB+tuSzI5urdlU6r7PXr132JkqZp+OSTTxz7oZLJbba3t2e6AdzILeRR+aWlJaE3/Sh0sukH0QESnt+azRZdK1ReWJiRRE9i3SKv/dLvteVjNhAIoNls2rYuU6kMcxJ8dSKUgUAAa2ur0ubmm756WV5lTLgqltvb230L5aNHj2wLZTqtMlVVUSqVsLu7K8wH2Q73R87NzWFpaUm4H1BVD1g+nx/qTjb9IDpAwtNWEonXbH9/X9hxz5NIvBbahduNgFu/15YxZo7bUChkuzJHkiRH+ZavX//CNE2zJZR+vx8PH96V+Hjp10d7mZvKNbFMJrfZ7u6u48Gu6zru3Lljy1Lb3HzDMpkMtra2hC+zOTyyvbCwgPX1R65ZaaKjxG50sukHN5Kl3Wps6ybDWt7Ix04wGHSU52tXYJ0K5aNH9yQA6NfVB1xdIutatiq36JzAGMP09LTlipxE4jX79tun7N27dwDO9ssQPWharRYYY/joo4/w9ddfSW4KJSB+iwI3lnpOUdUDNkxbEQwKN3JeVfWAGYbR93H4Sqwft42qHlj6kp0IpaIoplCm0yo7n+tsFyv5ua5YlqlUhm1vbzt+PWMMX3zx6ZVX7m9/e8X29/exv78v3BfJz4MHbe7eveuZZeZGovYwRcFFW82jihtLcBHX9ry1GwgEbCebW12KOxXK9iwTEZsCWgmyuSKW/fgOWq0W7t69e+lzuEgWCgVXNi3jG5dNTU1hcXHR88YcbizBB9lc5Dxubm8wSrhR3iji2p6/94LBoG23iZXSRx6Q6UcoRfm+ray8XBHL8yWCdrhs29JkcptlMhkcHBwIFUnuh+QCGY/HEY1GByYwohO1x7m8cVRxI+Am6tqeX6UFg0FHE/hl1ujWVspW7nU3oQTE+L6tWviuiCVPyraLpmm4c+fOhcdTqQz75ZdfsLu7K2y5zffiCYfDmJ2dHZouPG7sleJVrbQVaAl+hhsBN1FL8PMtBhcX56RE4rVtJ3Ovlm07O2+ZnfSrXkIpyqq0GmQTLpaqesBevnxp+3WapmFxcfFCUOfHH//K/v73v8Pn8/V9I/B0n0gk4sqOjiJwQ0yGYRLgXOftgdtxI4Fe1LXttmrz+XxwEjg677dMpTLs+PjY8nnyEsZulXB2jnPZ8a2uvAbeKR04s0TPV+hsbaVYKpXCyclJXzcWD9L4fL6+yw+9wDCMsS1vdGN7Ay+i6m7sQy3a2hdpZXUTj3A43Lff0olQdrMo+bFEfV6r23gIF0u+nYIV+Kzx9ddfXbAm//GPf/Tll+SVNfF4fCBBGieMQiebfhBd+SLLsif7gjcaDUdWVS/cCLiJvLbd0oVWV5clJwn53G/JO3qJEEpAXJ4uL+u08lzhYrmwMCM9efL9lWrZrdWaqh6wZDLZlzXZvi/44uLiUJX3XcU4lze60XzCqyDcy5ebQqt2hrG8Eejur2zHyVJclmUkk9usXC7bEspAINDTTSbKr2/XmHBlGR6LxXB6etpz4PPl4ZdfftGRApBIJBxbk9wfubi46GpljVuMe3njKDSf6IYbOa/DVt7YTigU6vk3J0tx4Gxs2m2Ksba22vMFovz6doNsrnja5+bmei7FGWPw+XwdQrmz85Ztbm46EkrGGDRNw9zcHP7zP3/vemWNW4x7eeMoNJ/oxijs3ihqIrpqAlpdXZbc9BHz7JTLhFJUhRJgP8jmilg+fHhXuqz86KuvftshlDs7O45ufr5Fw6effiq0IfAgEF3e6FW7MitkMjmh5Y1ednvvtw9rO4wxRCIRIcfiiCwdtXLPuJXJYBgGIpHIla0NRVqVdoNsruVwdLMuNU3D48ePzd/TaZU56UzEI9z37t3Dl19+IQ2LX84pmUxOeCebYcqtdGPfai/SodJpVfj3Ito1IlI8rESFo9Go8AwEwzAwOTlpqQesKKPCiRvHNbH8/PN1qT2D3zAMLC8vd5R3bW1t2bYoW60WotEovv76K8mLrthecB3KG0VaZ15EwAF3dm8UPbGLFA8rE1A4HBYqloZhIB6PW3IZiZq8nN5DrmYHf/TRR+ZOh7Is45NP1sxP+sMP/2u7o7GmaVheXh67rW/7aVh6Hi/FxApuWM1eLcFF7lToVnmjKPGwmpi9sDAjifo+DcPA7Oys5YldpFHh5LtwVSwfP/6VFAqFoGlaR3OMzc037LJoeTd4I+BhTyq3i+ilHuDsRnAL0Xueu9F8ohupVEa4yA9jeSNgfwKKxWJ9W5eGYeDmzZuW3SnZbFFYYMdpkM31urPf/e7XkqIoHTfK+/fvbdV4t1otrK+vD9XSUhSil3puRFv7QbR15lVFkuhUJ7fKG0VgdwLqdynON0Oz854iI/5Og2yeFOn+8Y//1hH9tjND6LqOTz75ZKi2bxWJaDERHW3tBzesMy+sZtHNid0qbxQlHnav6cLCjNRPY+/19Ue2g7LValWYWDq9hzzvaKCqquX0A13Xce/evbEVylEVE6uMwt7a3RiFgJuoa+vUPRAKhWxbl4wx/NM/PbT9XiJdVf3cQ56LpdUZgm8tMS4R726MqphYQaSPCfA2HWrYo/cir61T90AkErHVAwKAI6EExE4M/dxDnoplKpWxHAHXdb1ja4lnz56zp0//wqzu6zHsjLKYWMGN8kYvKpJGIeAm0n/n9J6xutrjDTHaM2HsIspV1e895KlYWi15Y4xhZmbG/F1VD1ixWESr1UIikYCTRqTDxqiKiVVGtbxxFBLoRfrv+nEPcOvysp/LOgdZYWfnrbDJq98gm6diabV0jKcVcLLZrPlB/X4/9vf38d13f2abm29GVjRF3fCcYStvFHk8L6Pgwx69H0RuZS9isRgCgQAmJiYu/AQCAYTD4b5T/URNuiJWXp6OMKvbVZ6/yYrFYscF40v5d+/e4bvv/sxWVlYuLb4fNtzoZDNsS3CReFWRNAr9RE9OToQcR0Ryv9v+cZHjRMQ95KllaSe3sv2L6CWysixDlmWk02l8992fWTK5PRKW5qiKiVVEN58Y1fJGNwJuooJPXiX394PIpHsRm/Z5aln6/X6zO7pIuAjv7u7iyZPv2czMDG7dujVUAtIOFxNRuXxe+fOswDtii/psXuZWiu4nKrosU+S1HaYUs17Y2Sb3MkStvDwVS6sdSyRJQiaTY9wxPjk5aWnW55ZmuVzG4eEh/vSnH9gHH3wwVCWSmUyOiczjs7OHiBdomibUEvSqIqlerws/b9EBN1HXdtiCgd1Ip1VbO0Behqh7yPML9uTJ9+yqlmy8HIo38k2nVfbzzz/D5/PZ7qfHO6jHYjHcvHlzpHybBEEMD54Lx7Nnz1m5XL5yxtB1Hf/xH//e8aRkcpvt7e1B13UoimJr1uGpDIZhIBqNYm5ubii3wiUIYjjxXCwymRzb2Ni4suEvYww3btzA55+vXzjHTCbH9vb2UCgUIEkSZFl2JJx8D/Hp6WlMT08PVQMKgiCGi4GIgx3r8t69e5eWPKZSGZbP53F0dAQAtoUTOFuq88BTPB7HzMzMWJdZEgRhn4EJwnff/dlS6aOmaVhbW7PcSTmfz+Pw8BCGYZgBHzu0W51+vx8zMzOYnJxELBYbmrprggDOSmYrlQqq1Srq9TqazSY0TTP/7vf7zeTwaDR65RhKpTLs+Pi457GCwaB5LCuZJjs7b1mxWOwYg8Fg0Cx9zGaLrFAo4OTkBPV63UwRVBSlY4vsZ8+ed2gFL1pZXV2WVPWAlctlVCoV1Ot185wVRYHf70ckEsHk5KSQgNbABr/V5ThwJpirq6u2gjOZTI6VSiUUCgWzCsCJ1cn9nHxXyng8jhs3biASiQx9nhoxnmxuvjF991aMAd6D4N69exdEI51W2e7uLqrVqi3DwjAMzM/PX7rtdDK5zbp1Gfv97/9FevbsOSuVShdyrw3DwOLiYkcGy/ff//eFFBquG41Gw3ys/X1kWb6wx/nS0lJfcYqBDnYe5baSJ6jrOmZnZ7v6MK2QSmXY0dERisUiNE0zrU4n4skFVJIkTE5OYmpqCuFweOjTMYjRJpPJse3tbXPVxDEMA4Zh4MaNG4jFYmbpq67rKBaLiEajXUWNu8POr8BarRZu3rxp9kbVdR2Hh4c4OTnpKKvlmSarq6td3VbJ5DbLZrMXxJKLmGEY8Pl8ZtkkcJbC1d5ABzgTy25Czq/DzMwMgsEgFEUxz7VWq114X13Xe8ZBrDDwwZ1Oq2xzc9NSbTO/OA8fPuw7GMPFs1QqmUni7T9W6dY4YGpqCtFo1PJyhSCuIpstskQiccGwMAwDsVjsgsBcxY8//pV1E5TzS+B2UqkMS6VSF17TbDaxtrZ24V6/TCz9fj9WVlYsjY9uYmkYBhYWFnrmUG9tpVgmk7nw3pqm4cGDB47G5cC7L9y+vShls0X26tWrCzPmefjfNjY28OzZc2b3Bmmn23Lk5OQE5XIZ5XIZjDHT8rxMQLv9rVwug1da8LzSyclJRKNRhMNhhMNh8n8StlBVtadBYXccqOoBe/Xq1QUXmGEYuH37ds/Xra4uS8+ePWeVSqVjnAYCAbx//97OKfQUZDtclqC/trYqPX36lwvLd0VR4LTefOBiCfx/HfhPPyXYwcHBlX5Mv9+PcrmMJ0++Z7du3cJnn33c94U/P9Nks0VWq9VwfHyMk5MTVKtV00dkR0C5T6ZdQBlj+Oab/2LRaBSRSASRSATRaJRSl4ie1Ov1ro87qehpNps9+zRc5RILBoNdexu0+w6vwumWFHZRFKVrXwmrDX3OMxRiyfn883UplcqwX375xbTseiFJEvx+PwqFAp48+Z7Nzc1haWlJWNCll+XHLdBarYZKpYLT09MLAtpNRLs9fnp6itPTUxwcHHRYoVxAI5EIQqEQiSiBqakp1Gq1C4+fnp4imy0yOyuV27cXpW+++S/WTWiPj48vfW2pVOq6rJ6amrL69p6QzRbZxsZGV2vcac3+0A7CZHKbvX//3nL6D2MMuq4jFothaWnJ02CLqh6wer2OWq1m/jQajQ5LFOgumN3g1if/f3swKRQKIRwOIxQKkT/0mvH06V9YN1eVYRhYWVnpmRucSmXY+fGwtZVib9++vbCK03Udd+7c6Xqsn35KmAGh9vcGziLc55/fy2cJAF999VvL924vn+Xc3FzXwFU6rbJUKnXhONxX6tQFMPSDLZF4zVRVhaIolkWTi8vc3Bzm5+cHapllMjnGLch2QeVJ8O0CepWYtgso/5zt+WRcRMkaHV/aU266RcQnJibM7l58wgbOlusPHjzoWDHxgA2HH48L4MTEBBRFgaZpaDQaHYZLe8+F3/zmn7vea26KZfs5+P1++P1+yLJsfubzUXte5tzrXK0wMgOK52zxmdWqhcYF5ebNm5idnR0qEeEWabPZNBOBa7Uams0mdF3vKajt/3J6WaM8oBQOhzExMUFCOgZkMjlWKBTMNLir+sRyQYnH4139+zs7b1k+nzcbC19mlLQf6ypDJJncZru7ux3nx8dvN0u0F70sy6mpKVQqFWiaZuZRn38OcObCENGyceQGTSqVYbu7u6hUKpatTQBmVY6iKJidncWNGzdGIi8yk8mxZrOJRqOBVquFWq0GTdNMcW1veddLSDntKU4+nw8TExMkpGNAOq0yTdOg63pHFYzP54Pf77clEnwCbzQaHcaGJEkIBoO2j9VsNrv+zc5xeonl6uqqWcXDz7nVakGWZfj9fuH380gPjGRym+VyOdTrddvCyU3zqakpxONxxOPxkRYKfmMahmFapvzm4b83m020Wq0LlQ3deoxGo1GzvI2W9sQg6SWWl/lp3WAsbn5VPWCHh4fI5XKmb8VuMIUvD2KxGKanpxGLxcZeHLLZItN1Hbqum/4fbp3wfzVNQ6vVMv8PnFkt7cv7YDBIpZ+Ea5BYugRvLlAsFnF0dHQhufwqzlfkRKNRxONxS40ICIIQz7ffPr2woyUvs/SymffYD37eUKNcLuP4+Lhv8fT5fGY1DpUzEsT14doNdFU9YNVqFUdHR2ZSOXdgOxFQnrsViUTMhhq0LCWI8YMGNM6sz0ql0lGVc1naTjfOW6DAWZ5aLBYj3x5BjAE0cHuQzRbNqpzT01NUq1XUajW0Wi1byeS9RDQSiSAYDCISidhO7yAIwntogDqgPa+r0WigXq+bjTZ4nttVSeTAxYocoFNI23+oSxFBDBYagC7ArVLDMNBoNMwkck3ToGkams1mxwby5y3TdvFsfywQCJjbBASDQYRCIbPdP4kpQbgLDbAhQFUPmGEYF/IdNU0zf+fJ5Dwvkj92Pk80HA4jEAh0WKWBQIB8pQRBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEARBEB7yf/j9TjrUD8+IAAAAAElFTkSuQmCC";</script>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect,useMemo,useRef} = React;
+const LS_KEY = "thm_snow_crm_v2";
+const STATUSES = ["Not started","Called","Emailed","Meeting","Proposal","Won","Lost","Client"];
+const LOG_TYPES = ["Call","Email","Voicemail","Site visit","Proposal sent","Meeting","Note"];
+
+function load(){ try{ return JSON.parse(localStorage.getItem(LS_KEY))||{recs:{},log:[]} }catch(e){ return {recs:{},log:[]} } }
+function fmtDate(d){ if(!d) return ""; const [y,m,day]=d.split("-"); return `${m}/${day}` }
+function today(){ return new Date().toISOString().slice(0,10) }
+
+function Contact({c}){
+  const li = c.li ? (c.li.startsWith("http")?c.li:"https://"+c.li) : null;
+  const tel = c.p ? "tel:"+c.p.replace(/[^0-9+x]/g,"").split("x")[0] : null;
+  const em = c.e && !c.e.includes("*") ? "mailto:"+c.e : null;
+  return (
+    <div className="contact">
+      <div className="who">
+        <b>{c.n}</b>
+        {c.t ? <span>{c.t}</span> : null}
+        {(c.p||c.e) ? <i>{[c.p, c.e].filter(Boolean).join(" · ")}</i> : null}
+        {c.x ? <i>{c.x}</i> : null}
+      </div>
+      <a className={"cbtn "+(tel?"on":"off")} href={tel||"#"} title="Call">📞</a>
+      <a className={"cbtn "+(em?"on":"off")} href={em||"#"} title="Email">✉️</a>
+      <a className={"cbtn "+(li?"on":"off")} href={li||"#"} target="_blank" rel="noopener" title="LinkedIn">in</a>
+    </div>
+  );
+}
+
+function Card({rec,recState,update,open,toggle,quickLog}){
+  const st = recState[rec.id]||{};
+  const status = st.status || (rec.existing ? "Client" : "Not started");
+  const tel = rec.phone ? "tel:"+rec.phone.replace(/[^0-9+]/g,"") : null;
+  const web = rec.web ? (rec.web.startsWith("http")?rec.web:"https://"+rec.web) : null;
+  return (
+    <div className={"card"+(rec.existing?" existing":"")+(open?" open":"")}>
+      <div className="chead" onClick={toggle}>
+        <div className={"tierbox "+(rec.tier==="Broker"?"Br":rec.tier)}>{rec.tier==="Broker"?"BRKR":rec.tier}</div>
+        <div className="cmain">
+          <div className="cname">{rec.company}</div>
+          <div className="ctype">{rec.type}</div>
+          <div className="badges">
+            <span className={"badge "+(rec.seg==="medical"?"med":"com")}>{rec.seg==="medical"?"Account · Medical":"Target · Commercial"}</span>
+            {rec.existing ? <span className="badge exist">Existing client</span> : null}
+            <span className={"badge st-"+status}>{status}</span>
+            {st.lastTouch ? <span className="badge">Touch {fmtDate(st.lastTouch)}</span> : null}
+          </div>
+        </div>
+        <div className="chev">▶</div>
+      </div>
+      {open && (
+        <div className="cbody">
+          <div className="rowlinks">
+            {tel ? <a className="act call" href={tel} onClick={()=>quickLog(rec,"Call")}>📞 {rec.phone}</a> : null}
+            {rec.email ? <a className="act" href={"mailto:"+rec.email} onClick={()=>quickLog(rec,"Email")}>✉️ Email</a> : null}
+            {web ? <a className="act" href={web} target="_blank" rel="noopener">🌐 {rec.web}</a> : null}
+          </div>
+          <div className="field"><label>Properties</label><p>{rec.props}</p></div>
+          <div className="field"><label>Address / HQ</label><p>{rec.addr}</p></div>
+          {rec.notes ? <div className="field"><label>Entry point</label><p>{rec.notes}</p></div> : null}
+          {rec.contacts.length ? (
+            <div className="field"><label>Contacts ({rec.contacts.length})</label>
+              {rec.contacts.map((c,i)=><Contact key={i} c={c}/>)}
+            </div>
+          ) : null}
+          <div className="field"><label>Tracking</label>
+            <div className="tracker">
+              <div>
+                <label>Status</label>
+                <select value={status} onChange={e=>update(rec.id,{status:e.target.value})}>
+                  {STATUSES.map(s=><option key={s}>{s}</option>)}
+                </select>
+              </div>
+              <div>
+                <label>Last touch</label>
+                <input type="date" value={st.lastTouch||""} onChange={e=>update(rec.id,{lastTouch:e.target.value})}/>
+              </div>
+              <div className="full">
+                <label>Next step</label>
+                <input type="text" placeholder="e.g. Call PM office, ask for winter bid list" value={st.nextStep||""} onChange={e=>update(rec.id,{nextStep:e.target.value})}/>
+              </div>
+              <div className="full">
+                <label>Notes</label>
+                <textarea placeholder="Call notes, pricing discussed, gate codes…" value={st.userNotes||""} onChange={e=>update(rec.id,{userNotes:e.target.value})}/>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MapTab(){
+  const ref = useRef(null);
+  useEffect(()=>{
+    const map = L.map(ref.current,{scrollWheelZoom:true}).setView([41.78,-71.44],10);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+      maxZoom:19
+    }).addTo(map);
+    MAP_PTS.forEach(p=>{
+      const color = p.cl ? "#4ea56f" : "#4d8fd1";
+      L.circleMarker([p.lat,p.lng],{radius:8,color,weight:2,fillColor:color,fillOpacity:.55})
+        .addTo(map)
+        .bindPopup(`<b>${p.n}</b><span>${p.a}</span><span>${p.co}${p.cl?" · Existing client":""}</span>`);
+    });
+    return ()=>map.remove();
+  },[]);
+  return (
+    <div>
+      <div className="maplegend">
+        <span><span className="dot" style={{background:"#4ea56f"}}></span>Existing client sites (Evergreen · Carpionato)</span>
+        <span><span className="dot" style={{background:"#4d8fd1"}}></span>Account-book properties</span>
+      </div>
+      <div id="map" ref={ref}></div>
+      <p className="disc">Pins are approximate — overview only, not routing. {MAP_PTS.length} sites plotted from the account book.</p>
+    </div>
+  );
+}
+
+function LogTab({log,addLog,delLog}){
+  const [d,setD]=useState(today());
+  const [co,setCo]=useState("");
+  const [ty,setTy]=useState("Call");
+  const [note,setNote]=useState("");
+  const submit=()=>{
+    if(!co.trim()) return;
+    addLog({d,co:co.trim(),ty,note:note.trim()});
+    setNote(""); 
+  };
+  return (
+    <div>
+      <div className="logform">
+        <div><label className="field" style={{marginBottom:0}}></label>
+          <input type="date" value={d} onChange={e=>setD(e.target.value)}/></div>
+        <select value={ty} onChange={e=>setTy(e.target.value)}>
+          {LOG_TYPES.map(t=><option key={t}>{t}</option>)}
+        </select>
+        <div className="full">
+          <input list="companies" placeholder="Company (type to search)" value={co} onChange={e=>setCo(e.target.value)}/>
+          <datalist id="companies">{SEED.map(r=><option key={r.id} value={r.company}/>)}</datalist>
+        </div>
+        <div className="full">
+          <input type="text" placeholder="What happened? e.g. Spoke to Karen, wants bid by Fri" value={note} onChange={e=>setNote(e.target.value)} onKeyDown={e=>e.key==="Enter"&&submit()}/>
+        </div>
+        <button onClick={submit}>Add to log</button>
+      </div>
+      {log.length===0 ? <div className="empty">No activity yet. Log calls, emails, and visits here — future-you will thank you.</div> :
+        [...log].reverse().map((e,i)=>(
+          <div className="logrow" key={log.length-1-i}>
+            <div className="when">{fmtDate(e.d)}</div>
+            <div className="what">
+              <b>{e.co}</b><span className="logtype">{e.ty}</span>
+              {e.note ? <span>{e.note}</span> : null}
+            </div>
+            <button className="del" onClick={()=>delLog(log.length-1-i)} title="Delete">✕</button>
+          </div>
+        ))}
+    </div>
+  );
+}
+
+function PitchTab(){
+  const [open,setOpen]=useState(0);
+  return (
+    <div>
+      {PITCH.map((s,i)=>(
+        <div className={"pitch"+(open===i?" open":"")} key={i}>
+          <h3 onClick={()=>setOpen(open===i?-1:i)}>{s.h}<span>▶</span></h3>
+          {open===i && <ul>{s.items.map((it,j)=><li key={j}>{it}</li>)}</ul>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function App(){
+  const [store,setStore]=useState(load);
+  const [tab,setTab]=useState("book");
+  const [seg,setSeg]=useState("all");
+  const [tier,setTier]=useState("all");
+  const [status,setStatus]=useState("all");
+  const [q,setQ]=useState("");
+  const [openId,setOpenId]=useState(null);
+
+  useEffect(()=>{ localStorage.setItem(LS_KEY,JSON.stringify(store)) },[store]);
+
+  const update=(id,patch)=>setStore(s=>({...s,recs:{...s.recs,[id]:{...(s.recs[id]||{}),...patch}}}));
+  const addLog=(entry)=>setStore(s=>({...s,log:[...s.log,entry]}));
+  const delLog=(idx)=>setStore(s=>({...s,log:s.log.filter((_,i)=>i!==idx)}));
+  const quickLog=(rec,ty)=>{ addLog({d:today(),co:rec.company,ty,note:""}); update(rec.id,{lastTouch:today()}); };
+
+  const list = useMemo(()=>{
+    const ql=q.trim().toLowerCase();
+    return SEED.filter(r=>{
+      if(seg!=="all" && r.seg!==seg) return false;
+      if(tier!=="all" && r.tier!==tier) return false;
+      const st=(store.recs[r.id]&&store.recs[r.id].status)||(r.existing?"Client":"Not started");
+      if(status!=="all" && st!==status) return false;
+      if(ql){
+        const hay=[r.company,r.type,r.props,r.addr,r.notes,r.phone,...r.contacts.map(c=>c.n+" "+c.t+" "+(c.p||""))].join(" ").toLowerCase();
+        if(!hay.includes(ql)) return false;
+      }
+      return true;
+    });
+  },[seg,tier,status,q,store]);
+
+  const counts = useMemo(()=>{
+    let med=0,com=0,active=0,won=0;
+    SEED.forEach(r=>{
+      if(r.seg==="medical") med++; else com++;
+      const st=(store.recs[r.id]&&store.recs[r.id].status)||(r.existing?"Client":"Not started");
+      if(["Called","Emailed","Meeting","Proposal"].includes(st)) active++;
+      if(st==="Won"||st==="Client") won++;
+    });
+    return {med,com,active,won};
+  },[store]);
+
+  const exportCSV=()=>{
+    const esc=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+    const head=["Segment","Tier","Company","Type","Contact","Contact Title","Contact Phone","Contact Email","LinkedIn","Company Phone","Website","Properties","Address","Entry Point","Status","Last Touch","Next Step","Notes"];
+    const lines=[head.map(esc).join(",")];
+    SEED.forEach(r=>{
+      const st=store.recs[r.id]||{};
+      const base=[r.seg,r.tier,r.company,r.type];
+      const tail=[r.phone||"",r.web||"",r.props,r.addr,r.notes||"",st.status||(r.existing?"Client":"Not started"),st.lastTouch||"",st.nextStep||"",st.userNotes||""];
+      if(r.contacts.length===0){ lines.push([...base,"","","","","",...tail].map(esc).join(",")); }
+      else r.contacts.forEach(c=>lines.push([...base,c.n,c.t,c.p||"",c.e||"",c.li||"",...tail].map(esc).join(",")));
+    });
+    // log sheet appended
+    lines.push(""); lines.push('"--- ACTIVITY LOG ---"');
+    lines.push(["Date","Company","Type","Note"].map(esc).join(","));
+    store.log.forEach(e=>lines.push([e.d,e.co,e.ty,e.note].map(esc).join(",")));
+    const blob=new Blob([lines.join("\n")],{type:"text/csv"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download="THM_Snow_CRM_export.csv"; a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const resetTracking=()=>{ if(confirm("Clear all statuses, notes, and the activity log on this device?")){ setStore({recs:{},log:[]}); } };
+
+  return (
+    <div className="wrap">
+      <div className="hdr">
+        <img src={"data:image/png;base64,"+LOGO_B64} alt="THM Corp"/>
+        <div className="sub">Snow CRM<br/>RI Accounts &amp; Targets</div>
+      </div>
+
+      <div className="tabs">
+        <button className={tab==="book"?"on":""} onClick={()=>setTab("book")}>Book</button>
+        <button className={tab==="map"?"on":""} onClick={()=>setTab("map")}>Map</button>
+        <button className={tab==="log"?"on":""} onClick={()=>setTab("log")}>Log</button>
+        <button className={tab==="pitch"?"on":""} onClick={()=>setTab("pitch")}>Pitch</button>
+      </div>
+
+      {tab==="book" && (<React.Fragment>
+        <div className="stats">
+          <div className="stat acc"><b>{counts.med}</b><i>Medical accounts</i></div>
+          <div className="stat tgt"><b>{counts.com}</b><i>Commercial targets</i></div>
+          <div className="stat act"><b>{counts.active}</b><i>In progress</i></div>
+          <div className="stat"><b>{counts.won}</b><i>Won / client</i></div>
+        </div>
+        <div className="controls">
+          <input type="search" placeholder="Search company, contact, phone, city…" value={q} onChange={e=>setQ(e.target.value)}/>
+          <div className="segbar">
+            <button className={seg==="all"?"on":""} onClick={()=>setSeg("all")}>All</button>
+            <button className={seg==="medical"?"on":""} onClick={()=>setSeg("medical")}>Medical</button>
+            <button className={seg==="commercial"?"on":""} onClick={()=>setSeg("commercial")}>Commercial</button>
+          </div>
+          <select className="mini" value={tier} onChange={e=>setTier(e.target.value)}>
+            <option value="all">All tiers</option><option>A</option><option>B</option><option>C</option><option>Broker</option>
+          </select>
+          <select className="mini" value={status} onChange={e=>setStatus(e.target.value)}>
+            <option value="all">All statuses</option>
+            {STATUSES.map(s=><option key={s}>{s}</option>)}
+          </select>
+        </div>
+        {list.length===0 ? <div className="empty">No records match. Clear a filter or the search box.</div> :
+          list.map(r=><Card key={r.id} rec={r} recState={store.recs} update={update} open={openId===r.id} toggle={()=>setOpenId(openId===r.id?null:r.id)} quickLog={quickLog}/>)}
+        <p className="disc">Compiled 8/22/2026 from public sources (company sites, PBN, NEREJ, directories, LinkedIn/ZoomInfo). Verify names, titles, and numbers before outreach — roles change. Masked emails (***) need confirmation. Tapping a call/email button auto-logs the touch. Data saves on this device until wired to the Google Sheets backend.</p>
+      </React.Fragment>)}
+
+      {tab==="map" && <MapTab/>}
+      {tab==="log" && <LogTab log={store.log} addLog={addLog} delLog={delLog}/>}
+      {tab==="pitch" && <PitchTab/>}
+
+      <div className="fbar"><div className="in">
+        <button className="pri" onClick={exportCSV}>Export CSV</button>
+        <button onClick={resetTracking}>Reset data</button>
+      </div></div>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
